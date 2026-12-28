@@ -3,202 +3,206 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Subtitle Anything by Bruno Chicelli</title>
-<meta name="description" content="Why “I’m ready” needs two different subtitles in Brazilian Portuguese, and how Subtitle Anything picks the right one.">
-<meta name="theme-color" content="#12151c">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2312151c'/%3E%3Cpath d='M6 20h20M10 25h12' stroke='%23f0a63c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Subtitle Anything</title>
+<meta name="description" content="English to Brazilian Portuguese subtitles, translated in context.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:,">
 <style>
-:root{
-  color-scheme:dark;
-  --ink:#12151c; --line:#343947; --cream:#f3e9d6; --soft:#b9b2a5; --amber:#f0a63c;
-  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
-  --sans:"Avenir Next",Avenir,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-}
+:root{color-scheme:light;--ink:#111;--muted:#666;--line:#ddd}
 *{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:var(--cream);font:400 1.0625rem/1.6 var(--sans);-webkit-text-size-adjust:100%}
-.wrap{width:min(1160px,100% - 2.5rem);margin-inline:auto}
-a{color:inherit;text-decoration-color:var(--amber);text-decoration-thickness:1px;text-underline-offset:.28em}
-a:hover{color:var(--amber)}
-:focus-visible{outline:2px solid var(--amber);outline-offset:4px;border-radius:2px}
-h1,h2,h3,p,ol{margin:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 "Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+.page{width:min(840px,100% - 32px);margin:auto;padding:36px 0}
+h1,p,ol,figure{margin:0;padding:0}
+h1{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+a{color:inherit;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button{min-height:44px;padding:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);font:inherit;cursor:pointer}
+button:hover{color:var(--ink)}
+button[aria-selected=true],button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
-header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 2rem;padding:1.1rem 0}
-h1{font:400 1.45rem/1.3 var(--serif)}
-h1 a{font:400 1rem var(--sans);color:var(--soft)}
-h1 a:hover{color:var(--amber)}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px}
+header p{flex-basis:100%;color:var(--muted)}
+.tabs,.lang{display:flex;gap:24px}
+.tabs{margin:20px 0 12px}
 
-.film{position:relative;margin:0;aspect-ratio:1200/502;overflow:hidden;border-radius:4px;container-type:inline-size;background:#241f33}
-.film svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.subtitle{position:absolute;inset:auto 0 6%;text-align:center;font-weight:600;font-size:clamp(1.75rem,4.6cqi,3.3rem);line-height:1.2;color:#fff8ea;text-shadow:0 0 3px #000,0 2px 4px #000,0 0 18px #000a}
+.player{position:relative;aspect-ratio:1152/540;background:#000}
+video{display:block;width:100%;height:100%}
+/* 84px clears the native control bar, even on short phone-sized video. */
+.caption{position:absolute;inset:auto 10px 84px;pointer-events:none;text-align:center;color:#fff;font-size:clamp(15px,3.6vw,28px);line-height:1.25;font-weight:600;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 8px #000}
 
-.explain{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:1.5rem 4rem;padding:1.6rem 0 0}
-fieldset{border:0;margin:0;padding:0;min-width:0}
-legend{padding:0;font:400 1.45rem/1.35 var(--serif);margin-bottom:.9rem}
-.choices{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:4px}
-.choices label{position:relative;cursor:pointer}
-.choices input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.choices span{display:grid;place-items:center;min-height:3.1rem;height:100%;padding:.5rem .7rem;text-align:center;line-height:1.3;border-radius:3px;transition:background-color .15s,color .15s}
-.choices label:hover span{color:var(--amber)}
-.choices input:checked+span{background:var(--amber);color:#1b1408;font-weight:600}
-.choices input:focus-visible+span{outline:2px solid var(--cream);outline-offset:3px}
-.why{min-height:8.5rem}
-.why p{max-width:56ch}
-.why strong{color:var(--amber);font-weight:600}
-.pair{font:400 1.45rem/1.35 var(--serif);margin-bottom:.55rem!important}
-.note{color:var(--soft);font-size:.95rem}
-.under{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.6rem 2rem;padding-top:1rem;border-top:1px solid var(--line)}
-.under a{padding:.3rem 0}
+.actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;margin-top:4px}
+.actions a{padding:10px 0}
 
-.how{padding:clamp(4rem,9vw,7rem) 0 0}
-h2{font:400 clamp(1.9rem,4vw,2.8rem)/1.15 var(--serif);max-width:20ch;text-wrap:balance}
-.lede{max-width:62ch;margin-top:1rem;color:var(--soft)}
-.steps{list-style:none;padding:0;margin-top:2.4rem;counter-reset:s}
-.steps li{counter-increment:s;display:grid;grid-template-columns:2rem minmax(0,4fr) minmax(0,7fr) 8.5rem;gap:.3rem 1.5rem;padding:1.25rem 0;border-top:1px solid var(--line);align-items:baseline}
-.steps li::before{content:counter(s);font:400 1.25rem var(--serif);color:var(--amber)}
-.steps h3{font:400 1.3rem/1.35 var(--serif)}
-.steps p{max-width:58ch}
-.steps .place{color:var(--soft);font-size:.95rem}
-.steps .remote{color:var(--amber)}
-.privacy{padding:1.25rem 0 0;border-top:1px solid var(--line);max-width:none}
-.privacy span{display:block;max-width:68ch}
-footer{display:flex;flex-wrap:wrap;gap:.6rem 2rem;margin-top:clamp(3rem,7vw,5rem);padding:1.5rem 0 2.5rem;border-top:1px solid var(--line)}
+.pipeline{display:flex;list-style:none;margin-top:28px}
+.pipeline li{position:relative;flex:1 1 0;min-width:0;min-height:68px}
+.pipeline li+li{padding-left:44px}
+.pipeline li+li::before{position:absolute;left:10px;top:22px;color:var(--muted);content:"→";content:"→" / ""}
+.pipeline b{display:block;margin-bottom:2px;color:var(--muted);font-size:13px;font-weight:400}
+.note{margin-top:20px;color:var(--muted);font-size:13px}
 
-@media(max-width:760px){
-  .film{aspect-ratio:1/1}
-  .explain{grid-template-columns:minmax(0,1fr)}
-  .why{min-height:11rem}
-  .steps li{grid-template-columns:1.6rem minmax(0,1fr);gap:.3rem .8rem}
-  .steps p{grid-column:2}
+@media(max-width:600px){
+  .page{padding:24px 0}
+  .pipeline{flex-direction:column;margin-top:20px}
+  .pipeline li{flex:none;min-height:0}
+  .pipeline li+li{padding:28px 0 0}
+  .pipeline li+li::before{left:0;top:2px;content:"↓";content:"↓" / ""}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="page">
 <header>
-  <h1>Subtitle Anything <a href="https://brunorosilva.github.io/">by Bruno Chicelli</a></h1>
-  <a href="https://github.com/brunorosilva/subtitle-anything">Source on GitHub</a>
+  <h1>Subtitle Anything</h1>
+  <a href="https://github.com/brunorosilva/subtitle-anything">GitHub</a>
+  <p>English to Brazilian Portuguese subtitles, translated in context.</p>
 </header>
 
 <main>
-<section aria-label="Interactive example">
-  <figure class="film">
-    <svg viewBox="0 0 1200 502" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated film still: a cable car carrying one passenger crosses a mountain valley at sunset.">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#26263f"/><stop offset=".3" stop-color="#67415a"/>
-          <stop offset=".52" stop-color="#c96a4b"/><stop offset=".72" stop-color="#f4b15a"/>
-        </linearGradient>
-        <radialGradient id="glow"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".85"/><stop offset=".35" stop-color="#ffb65c" stop-opacity=".35"/><stop offset="1" stop-color="#ff9a4a" stop-opacity="0"/></radialGradient>
-        <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94525a"/><stop offset="1" stop-color="#d98a5a"/></linearGradient>
-        <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#54354f"/><stop offset="1" stop-color="#8d4f55"/></linearGradient>
-        <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2338"/><stop offset="1" stop-color="#1a1826"/></linearGradient>
-        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd78c"/><stop offset="1" stop-color="#d9784d"/></linearGradient>
-        <radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#0b0c12" stop-opacity="0"/><stop offset="1" stop-color="#0b0c12" stop-opacity=".6"/></radialGradient>
-      </defs>
-      <rect width="1200" height="502" fill="url(#sky)"/>
-      <!-- cloud bands -->
-      <g fill="#ffc27a" opacity=".34">
-        <path d="M60 150q130-16 290-4 90 6 170-2-110 20-240 14-120-6-220-8z"/>
-        <path d="M720 108q140-18 260-6 100 8 220-4v10q-150 14-260 8-110-8-220-8z"/>
-        <path d="M250 206q100-10 210-2 70 4 130-2-90 16-190 11-80-4-150-7z"/>
-      </g>
-      <circle cx="475" cy="262" r="220" fill="url(#glow)"/>
-      <circle cx="475" cy="262" r="35" fill="#fff0c4"/>
-      <!-- far range -->
-      <path fill="url(#m1)" d="M0 300l70-44 46 20 88-78 52 42 40-18 78 62 66-22 60 40 72-50 54 26 96-94 44 38 36-16 92 78 70-36 62 30 84-72 90 60v236H0z"/>
-      <path fill="#ffcf8a" opacity=".5" d="M722 168l-54 54 20-2 12 14 16-20 10 10zM204 198l46 40-18-3-10 12-12-20-14 12zM1110 206l-38 34 18-4 10 10z"/>
-      <!-- middle range -->
-      <path fill="url(#m2)" d="M0 268l64 34 60-32 104 70 74-26 92 58 78-28 88 28 70-34 82 22 92-86 60 44 48-24 96-92 56 48 36-18 100 74v196H0z"/>
-      <path fill="#e58b57" opacity=".42" d="M1008 202l-78 78 26-8 8 22 20-40 12 14zM804 274l-60 56 24-6 14 12 8-30zM124 270l-48 25 26 1 8 12z"/>
-      <!-- valley mist -->
-      <path fill="#f6b777" opacity=".25" d="M0 372q190-28 380-4t400-8 420 2v50H0z"/>
-      <!-- near ridge and pines -->
-      <path fill="url(#m3)" d="M0 330l80 26 90 46 130 12 120 22 180-8 170 10 130-26 110-8 90-42 100-30v170H0z"/>
-      <path fill="#14131f" d="M0 502V382l12-34 12 36 10-52 17 58 13-40 16 52 12-32 16 44 13-52 18 60 14-28 14 40 14-36 17 46 14-22 13 32 20-26 16 34 220 14 320-4 130-14 15-38 15 36 14-26 14 28 16-58 18 56 13-34 14 32 16-62 18 58 12-36 14 32 15-74 19 68 12-42 15 40V502z"/>
-      <!-- cables -->
-      <g stroke="#1a1625" fill="none"><path d="M0 58Q600 142 1200 164" stroke-width="3"/><path d="M0 70Q600 154 1200 176" stroke-width="1.3"/></g>
-      <!-- distant car -->
-      <g transform="translate(270 90)" fill="#2a2032"><path d="M-9-1H9v4H1v14h-2V3h-8z"/><rect x="-15" y="17" width="30" height="24" rx="5"/><path fill="#f0a35d" d="M-11 21h9v9h-9zM2 21h9v9H2z"/></g>
-      <!-- main cable car -->
-      <g transform="translate(680 134)">
-        <path d="M-32-6H32v7H-32z" fill="#17141f"/>
-        <g fill="#17141f"><circle cx="-24" cy="-5" r="6"/><circle cx="-8" cy="-4" r="6"/><circle cx="8" cy="-3" r="6"/><circle cx="24" cy="-2" r="6"/></g>
-        <path d="M0 0v28l-24 22M0 28l24 22" stroke="#17141f" stroke-width="6" fill="none"/>
-        <path d="M-62 50q2-8 12-8H50q10 0 12 8z" fill="#3a2934"/>
-        <path d="M-68 50H68l5 58q1 26-22 26H-51q-23 0-22-26z" fill="#a63f33"/>
-        <path d="M-68 50h20l-6 84q-20-2-19-26z" fill="#e2744a"/>
-        <path d="M-61 58H61l3 40H-64z" fill="url(#glass)"/>
-        <!-- passenger -->
-        <path d="M-14 98q0-15 13-18-7-5-6-13 2-10 12-9 10 1 9 11 0 5-3 8 5 1 6 6 9 3 10 15z" fill="#231a29"/>
-        <path d="M-24 56v44M28 56v44" stroke="#4a2a30" stroke-width="5"/>
-        <path d="M-73 104H73" stroke="#f3dcae" stroke-width="4"/>
-        <path d="M-58 60l12 0-14 34h-3z" fill="#fff" opacity=".28"/>
-      </g>
-      <rect width="1200" height="502" fill="url(#vig)"/>
-    </svg>
-    <div class="subtitle" id="subtitle" lang="pt-BR" aria-live="polite">Estou pronto.</div>
-  </figure>
-
-  <div class="explain">
-    <fieldset>
-      <legend>Mara says “I’m ready.” Whose words are they?</legend>
-      <div class="choices">
-        <label><input type="radio" name="voice" value="brother" checked><span>Quoting her brother</span></label>
-        <label><input type="radio" name="voice" value="self"><span>Speaking for herself</span></label>
-      </div>
-    </fieldset>
-    <div class="why" aria-live="polite">
-      <p class="pair">I’m ready. <span aria-hidden="true">→</span> <span lang="pt-BR" id="pair">Estou pronto.</span></p>
-      <p id="why">Mara is speaking, but “I” is her brother. The adjective agrees with him, so it takes the masculine ending: <strong lang="pt-BR">pronto</strong>.</p>
-    </div>
-    <div class="under">
-      <p class="note">An original, prewritten example. No model runs on this page.</p>
-      <a id="download" download="mara-sample.pt-BR.srt" href="data:application/x-subrip;charset=utf-8,1%0D%0A00%3A00%3A01%2C000%20--%3E%2000%3A00%3A03%2C000%0D%0AEstou%20pronto.%0D%0A%0D%0A2%0D%0A00%3A00%3A04%2C000%20--%3E%2000%3A00%3A06%2C000%0D%0AEstou%20pronta.%0D%0A">Download both lines (.srt)</a>
-    </div>
+  <div class="tabs" role="tablist" aria-label="Example clip">
+    <button type="button" role="tab" id="tab-summit" data-clip="summit" aria-controls="demo" aria-selected="true">Summit</button>
+    <button type="button" role="tab" id="tab-crossing" data-clip="crossing" aria-controls="demo" aria-selected="false" tabindex="-1">Crossing</button>
   </div>
-</section>
 
-<section class="how" aria-labelledby="how">
-  <h2 id="how">Work out who is speaking, then translate</h2>
-  <p class="lede">English hides the difference that Portuguese has to show. Subtitle Anything reads the dialogue twice: once to understand the people in it, and once to write the subtitles.</p>
-  <ol class="steps">
-    <li><h3>Start with English</h3><p>Bring an English SRT, or a local media file for faster-whisper to transcribe.</p><p class="place">Your machine</p></li>
-    <li><h3>Separate the voices</h3><p>Optional diarization adds anonymous speaker labels. They tell voices apart without naming anyone.</p><p class="place">Optional</p></li>
-    <li><h3>First pass: understand</h3><p>Qwen3 235B collects facts about the characters, then notes who is being quoted and who is being addressed.</p><p class="place remote">DeepInfra</p></li>
-    <li><h3>Second pass: translate</h3><p>Those notes guide the Brazilian Portuguese, so words like <i lang="pt-BR">pronto</i> and <i lang="pt-BR">pronta</i> agree with the right person.</p><p class="place remote">DeepInfra</p></li>
-    <li><h3>Check and save</h3><p>Timestamps are validated before the finished SRT is written.</p><p class="place">Your machine</p></li>
-  </ol>
-  <p class="privacy"><span>When you run the command-line tool, subtitle text and speaker hints are sent to DeepInfra. This page sends it nothing.</span></p>
-</section>
+  <div id="demo" role="tabpanel" aria-labelledby="tab-summit">
+    <div class="player">
+      <video id="video" src="summit.mp4" poster="summit.jpg" width="1152" height="540" controls playsinline preload="metadata" aria-label="Summit clip"></video>
+      <div class="caption" id="caption" lang="pt-BR">Meu irmão ligou lá do topo.</div>
+    </div>
+
+    <div class="actions">
+      <div class="lang" role="group" aria-label="Subtitle language">
+        <button type="button" data-lang="en" aria-pressed="false" aria-label="English">EN</button>
+        <button type="button" data-lang="pt" aria-pressed="true" aria-label="Brazilian Portuguese">PT-BR</button>
+      </div>
+      <a id="download" href="#" download="summit.pt-BR.srt">Download PT-BR .srt</a>
+    </div>
+
+    <ol class="pipeline" aria-label="How the current line is translated">
+      <li><b>Transcribe</b><span id="source">My brother called from the summit.</span></li>
+      <li><b>Read context</b><span id="context">Mara is talking about her brother</span></li>
+      <li><b>Translate</b><span id="result" lang="pt-BR">Meu irmão ligou lá do topo.</span></li>
+    </ol>
+  </div>
+  <p class="note">Static example. Synthetic speech.</p>
 </main>
-
-<footer>
-  <a href="https://github.com/brunorosilva/subtitle-anything">Get Subtitle Anything on GitHub</a>
-  <a href="https://brunorosilva.github.io/">More from Bruno Chicelli</a>
-</footer>
 </div>
 
 <script>
 (() => {
-  const copy = {
-    brother: ["Estou pronto.", "Mara is speaking, but “I” is her brother. The adjective agrees with him, so it takes the masculine ending: ", "pronto"],
-    self: ["Estou pronta.", "Now “I” is Mara herself. The adjective agrees with her, so it takes the feminine ending: ", "pronta"]
+  const times = [[0, 2.7], [2.7, 5.2], [5.2, 7.95]];
+  // Each line: English, context clue, Brazilian Portuguese.
+  const clips = {
+    summit: [
+      ["My brother called from the summit.", "Mara is talking about her brother", "Meu irmão ligou lá do topo."],
+      ["He said, “I’m ready.”", "“I” is her brother: masculine", "Ele disse: “Estou pronto.”"],
+      ["Now I’m ready, too.", "“I” is Mara: feminine", "Agora também estou pronta."]
+    ],
+    crossing: [
+      ["We almost missed the boat.", "A real boat: literal", "Quase perdemos o barco."],
+      ["But the captain waited.", "The boat’s captain: literal", "Mas o capitão esperou."],
+      ["That was a close call.", "Idiom: a narrow escape", "Foi por pouco."]
+    ]
   };
   const $ = id => document.getElementById(id);
-  const show = key => {
-    const [line, reason, word] = copy[key];
-    $("subtitle").textContent = line;
-    $("pair").textContent = line;
-    const strong = document.createElement("strong");
-    strong.lang = "pt-BR";
-    strong.textContent = word;
-    $("why").replaceChildren(reason, strong, ".");
-  };
-  const radios = document.querySelectorAll('input[name="voice"]');
-  radios.forEach(r => r.addEventListener("change", () => show(r.value)));
-  // Browsers may restore the previous choice on reload.
-  show(document.querySelector('input[name="voice"]:checked').value);
+  const video = $("video"), caption = $("caption");
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  const langs = [...document.querySelectorAll("[data-lang]")];
+  let clip = "summit", lang = "pt", frame = 0, fullscreen = false;
+
+  const text = line => line[lang === "en" ? 0 : 2];
+  const locale = () => lang === "en" ? "en" : "pt-BR";
+  const set = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+
+  function render() {
+    const t = video.currentTime;
+    const active = times.findIndex(([start, end]) => t >= start && t < end);
+    const line = clips[clip][active < 0 ? times.length - 1 : active];
+    set(caption, active < 0 ? "" : text(line));
+    set($("source"), line[0]);
+    set($("context"), line[1]);
+    set($("result"), line[2]);
+  }
+
+  function tick() {
+    render();
+    frame = video.paused || video.ended ? 0 : requestAnimationFrame(tick);
+  }
+
+  // Native fullscreen hides the HTML overlay, so a text track takes over there.
+  const track = video.addTextTrack("subtitles", "Subtitles", "pt-BR");
+  track.mode = "hidden";
+  function fillTrack() {
+    if (!window.VTTCue) return;
+    // Cues are only exposed while the track is enabled.
+    if (track.mode === "disabled") track.mode = "hidden";
+    [...track.cues].forEach(cue => track.removeCue(cue));
+    clips[clip].forEach((line, i) => track.addCue(new VTTCue(...times[i], text(line))));
+  }
+  function setFullscreen(on) {
+    fullscreen = on;
+    track.mode = on ? "showing" : "hidden";
+  }
+  document.addEventListener("fullscreenchange", () => setFullscreen(document.fullscreenElement === video));
+  video.addEventListener("webkitbeginfullscreen", () => setFullscreen(true));
+  video.addEventListener("webkitendfullscreen", () => setFullscreen(false));
+  // Avoid doubled captions if the browser's own caption menu is used inline.
+  video.textTracks.addEventListener("change", () => {
+    if (!fullscreen && track.mode !== "hidden") track.mode = "hidden";
+  });
+
+  function updateDownload() {
+    const stamp = s => {
+      const ms = Math.round(s * 1000);
+      return `00:00:${String(Math.floor(ms / 1000)).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`;
+    };
+    const srt = clips[clip].map((line, i) =>
+      `${i + 1}\r\n${stamp(times[i][0])} --> ${stamp(times[i][1])}\r\n${line[2]}\r\n`).join("\r\n");
+    $("download").href = "data:application/x-subrip;charset=utf-8," + encodeURIComponent(srt);
+    $("download").download = `${clip}.pt-BR.srt`;
+  }
+
+  function selectClip(tab) {
+    if (tab.dataset.clip === clip) return;
+    clip = tab.dataset.clip;
+    tabs.forEach(t => {
+      t.setAttribute("aria-selected", t === tab);
+      t.tabIndex = t === tab ? 0 : -1;
+    });
+    $("demo").setAttribute("aria-labelledby", tab.id);
+    video.pause();
+    video.poster = `${clip}.jpg`;
+    video.src = `${clip}.mp4`;
+    video.setAttribute("aria-label", `${tab.textContent} clip`);
+    fillTrack();
+    updateDownload();
+    render();
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => selectClip(tab));
+    tab.addEventListener("keydown", e => {
+      const next = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      tabs[next].focus();
+      selectClip(tabs[next]);
+    });
+  });
+  langs.forEach(button => button.addEventListener("click", () => {
+    lang = button.dataset.lang;
+    langs.forEach(b => b.setAttribute("aria-pressed", b === button));
+    caption.lang = locale();
+    fillTrack();
+    render();
+  }));
+
+  video.addEventListener("play", () => { if (!frame) tick(); });
+  ["pause", "seeking", "seeked", "timeupdate", "ended", "emptied"].forEach(name => video.addEventListener(name, render));
+
+  fillTrack();
+  updateDownload();
+  render();
 })();
 </script>
 </body>
