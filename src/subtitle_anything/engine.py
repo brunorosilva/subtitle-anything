@@ -8,6 +8,7 @@ import ssl
 import sys
 import tempfile
 import time
+from string import Template
 
 from .subtitles import TAG, one_line
 
@@ -45,26 +46,72 @@ speakers talk as themselves, "quote" when they repeat, read or suggest someone's
 they pretend or claim to be someone else. A first-person line is not proof of identity: check whether
 nearby lines frame it as a quotation, example, rehearsal or joke. persona is the name spoken for whoever
 is quoted or imitated. cue_ids are the cues that show this, including neighbours."""
-TRANSLATE = INPUT + """\
-Translate every clips[].cues[].en into natural, colloquial, concise spoken Brazilian Portuguese.
+CONTEXT_TARGET = Template("""
+The later translation is into $language. $agreement
+So look for what the dialogue shows about each person's gender, whether a line is said to one person or to
+several, and how familiar or formal people are with each other. Put number and formality in facts, with
+cue_ids. The rules above still hold: when the dialogue does not show it, leave it out or unknown.""")
+TRANSLATE_TARGET = Template(INPUT + """\
+Translate every clips[].cues[].en into natural, colloquial, concise spoken $language.
 context holds an earlier analysis of the same cues: characters with supporting cue_ids, and for each cue
 its speaker, addressee and mode. It may be wrong or unknown; the dialogue decides.
 Work through each cue in two steps. First resolve the grammar: who "I", "you", "it" and "they" are, the
 gender and number they require, whether the line is the speaker's own or a quote or persona, and any idiom.
 Then translate from that resolution. Agree with the person being voiced: in a quote or persona, "I" is the
-one quoted or imitated, not the speaker. Where gender is unknown, use neutral phrasing.
+one quoted or imitated, not the speaker. Where gender is unknown, use neutral phrasing.$rules
 Return only a JSON object, with every cue id exactly once and nonempty text:
-{"translations": [{"id": "...", "grammar": "<brief resolution>", "text": "<Portuguese>"}]}
+{"translations": [{"id": "...", "grammar": "<brief resolution>", "text": "<$reply>"}]}
 Do not merge, split or move cues, and do not add speaker labels or dashes. Keep each idiom's meaning,
-humour and force with an equivalent Brazilian expression, never word for word. Keep negation, irony and
-register, and use você and recurring terms consistently. Keep names as spoken; never add a name that the
+humour and force with an equivalent $local expression, never word for word. Keep negation, irony and
+register, and use $address and recurring terms consistently. Keep names as spoken; never add a name that the
 cue does not say, and never put character ids or context notes in the text. If the English is misheard,
 translate the evident meaning without inventing content. max_chars is a reading-speed target; meaning
-comes first."""
+comes first.""")
+# Cached replies are keyed by prompt text, so any change to the Portuguese prompts discards users' paid work.
+TRANSLATE = TRANSLATE_TARGET.substitute(
+    language="Brazilian Portuguese", reply="Portuguese", local="Brazilian", address="você", rules="")
 NEAR = """
 before and after hold neighbouring dialogue just outside clips, in order, sometimes with its earlier
 translation in pt. Use them only to understand the clips and stay consistent. They have no ids: never
 cite, translate or return them."""  # added only when a file needs more than one batch
+TARGET, ENGLISH = "pt-BR", "en"  # the default, and the source language, which needs no translation
+LANGUAGES = {  # code: (name, forms of address, agreement rules given to both passes)
+    "es": ("Spanish", "the chosen form of address (tú, usted or ustedes)",
+           'In Spanish, articles, adjectives and participles agree in gender and number with whoever or whatever '
+           'they describe: "I am ready" is "Estoy listo" for a man and "Estoy lista" for a woman. Address one '
+           'person as tú or usted, whichever fits the relationship, and several people as ustedes. Prefer '
+           'wording understood across the Spanish-speaking world.'),
+    "de": ("German", "the chosen form of address (du, ihr or Sie)",
+           'In German, articles, pronouns and adjectives before a noun agree with it in gender, number and case, '
+           'but an adjective after sein does not change. Nouns for people usually show gender: "I am a doctor" '
+           'is "Ich bin Arzt" for a man and "Ich bin Ärztin" for a woman. Address one person as du or Sie, '
+           'whichever fits the relationship, and several people as ihr or Sie.'),
+    "it": ("Italian", "the chosen form of address (tu, Lei or voi)",
+           'In Italian, articles, adjectives and past participles with essere agree in gender and number: "I am '
+           'ready" is "Sono pronto" for a man and "Sono pronta" for a woman, and "I left" is "Sono partito" or '
+           '"Sono partita". Address one person as tu or Lei, whichever fits the relationship, and several people '
+           'as voi.'),
+    "fr": ("French", "the chosen form of address (tu or vous)",
+           'In French, articles, adjectives and past participles with être agree in gender and number: "I am '
+           'ready" is "Je suis prêt" for a man and "Je suis prête" for a woman, and "I left" is "Je suis parti" '
+           'or "Je suis partie". A past participle with avoir agrees with a direct object placed before it. '
+           'Address one person as tu or vous, whichever fits the relationship, and several people as vous; '
+           'words describing one person addressed as vous stay singular.'),
+}
+TARGETS = (TARGET, ENGLISH, *LANGUAGES)
+
+
+def prompts(target=TARGET):
+    """(context, translation, neighbour) instructions for a translated target."""
+    if target == TARGET:
+        return CONTEXT, TRANSLATE, NEAR
+    if target not in LANGUAGES:
+        raise ValueError(f"unsupported target language: {target}")
+    name, address, agreement = LANGUAGES[target]
+    rules = f"\n{agreement}\nPronouns for things take the gender of the {name} noun they stand for."
+    return (CONTEXT + CONTEXT_TARGET.substitute(language=name, agreement=agreement),
+            TRANSLATE_TARGET.substitute(language=name, reply=name, local=name, address=address, rules=rules),
+            NEAR.replace(" in pt.", f" in {target}."))
 
 
 def api_key():
@@ -244,9 +291,10 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-def ask(send, model, instructions, data, check, cache):
+def ask(send, model, instructions, data, check, cache, target=TARGET):
     """check(reply) for one request, reusing a cached reply when nothing it depends on changed."""
-    key = digest([PROVIDER, HOST, ENDPOINT, OPTIONS, model, instructions, data])
+    language = [] if target == TARGET else [target]  # the default keeps the keys it had before --target
+    key = digest([PROVIDER, HOST, ENDPOINT, OPTIONS, model, instructions, data, *language])
     if cache and (result := cached(cache, key, check)) is not None:
         return result
     reply = send(model, instructions, data)
@@ -268,8 +316,14 @@ def batches(groups):
     return spans + [(start, len(groups))] if groups else spans
 
 
-def translate(groups, model=MODEL, cache=None, send=None):
-    """({unit id: Portuguese}, [checked context per batch]) with two sequential requests per batch."""
+def translate(groups, model=MODEL, cache=None, send=None, target=TARGET):
+    """({unit id: text in target}, [checked context per batch]) with two sequential requests per batch.
+
+    An English target returns the source text and no context, without any request."""
+    if target == ENGLISH:
+        return {unit["id"]: unit["en"] for group in groups for unit in group if unit["ask"]}, []
+    analyse, render, neighbours = prompts(target)
+    field = "pt" if target == TARGET else target
     send, done, contexts = send or chat, {}, []
 
     def units(start, end):
@@ -281,16 +335,16 @@ def translate(groups, model=MODEL, cache=None, send=None):
         print(f"batch {number}/{len(spans)}: cues {start + 1}-{end}", file=sys.stderr)
         payload = {"clips": [{"id": "1", "cues": [{k: unit[k] for k in SENT} for unit in batch]}]}
         before, after = units(start - NEARBY, start), units(end, end + NEARBY)
-        near = NEAR if before or after else ""
+        near = neighbours if before or after else ""
 
         def nearby(translated):
             def show(unit):
-                pt = {"pt": done[unit["id"]]} if translated and unit["id"] in done else {}
-                return {"en": unit["en"], "speaker": unit["speaker"], **pt}
+                earlier = {field: done[unit["id"]]} if translated and unit["id"] in done else {}
+                return {"en": unit["en"], "speaker": unit["speaker"], **earlier}
             return {"before": list(map(show, before)), "after": list(map(show, after))} if near else {}
-        context = ask(send, model, CONTEXT + near, {**payload, **nearby(False)},
-                      lambda reply: check_context(reply, payload), cache)
+        context = ask(send, model, analyse + near, {**payload, **nearby(False)},
+                      lambda reply: check_context(reply, payload), cache, target)
         contexts.append(context)
-        done |= ask(send, model, TRANSLATE + near, {**payload, **nearby(True), "context": context},
-                    lambda reply: validate(reply, [unit["id"] for unit in batch]), cache)
+        done |= ask(send, model, render + near, {**payload, **nearby(True), "context": context},
+                    lambda reply: validate(reply, [unit["id"] for unit in batch]), cache, target)
     return done, contexts

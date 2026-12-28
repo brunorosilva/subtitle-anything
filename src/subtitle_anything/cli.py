@@ -18,12 +18,15 @@ def positive(value):
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        prog="subtitle-anything", description="Translate an English SRT, or English speech in a local audio or "
-        "video file, into Brazilian Portuguese subtitles.",
+        prog="subtitle-anything", description="Turn an English SRT, or English speech in a local audio or "
+        "video file, into subtitles in Brazilian Portuguese or another language.",
         epilog='Run "subtitle-anything demo" for an offline example. Translation sends the English dialogue to '
-               f"{engine.PROVIDER} and needs {engine.KEY_NAME} in the environment.")
+               f"{engine.PROVIDER} and needs {engine.KEY_NAME} in the environment; --target {engine.ENGLISH} "
+               "does neither.")
     parser.add_argument("input", type=Path, metavar="INPUT", help="local .srt, audio or video file")
     parser.add_argument("-o", "--output", type=Path, required=True, help="SRT to create; never overwritten")
+    parser.add_argument("--target", choices=engine.TARGETS, default=engine.TARGET,
+                        help="subtitle language (default: %(default)s); en keeps the English, with no translation")
     parser.add_argument("--model", default=engine.MODEL, help="DeepInfra model id (default: %(default)s)")
     parser.add_argument("--evidence", type=Path, metavar="JSON", help="also save the checked context analysis")
     parser.add_argument("--cache-dir", type=Path, help="default: subtitle-anything in the user cache directory")
@@ -35,6 +38,8 @@ def build_parser():
     group.add_argument("--segmentation-model", type=Path, metavar="ONNX", help="local sherpa-onnx pyannote model")
     group.add_argument("--embedding-model", type=Path, metavar="ONNX", help="local sherpa-onnx voice embedding model")
     group.add_argument("--num-speakers", type=positive, metavar="N", help="exact number of voices, if known")
+    group.add_argument("--voice-references", type=Path, metavar="PATH",
+                       help="local reference voices; needs the two voice models")
     return parser
 
 
@@ -46,23 +51,39 @@ def run(args):
         raise ValueError("--output and --evidence must be different files")
     if not args.input.is_file():
         raise ValueError(f"input must be an existing local file: {args.input}")
-    engine.api_key()  # fail before a long transcription
+    english = args.target == engine.ENGLISH
+    if english and args.evidence:
+        raise ValueError(f"--evidence saves the analysis behind a translation, which --target {args.target} skips")
+    if not english:
+        engine.api_key()  # fail before a long transcription
     cache = None
     if not args.no_cache:
         cache = args.cache_dir or Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "subtitle-anything"
 
     options = (args.whisper_model, args.device, args.segmentation_model, args.embedding_model, args.num_speakers)
-    if args.input.suffix.lower() == ".srt":
-        if any(options):
+    from_srt = args.input.suffix.lower() == ".srt"
+    if from_srt:
+        if any(options) or args.voice_references:
             raise ValueError("audio options do not apply to SRT input")
         cues, groups = subtitles.read_srt(args.input)
     else:
+        extra = {}
+        if args.voice_references:
+            if not (args.segmentation_model and args.embedding_model):
+                raise ValueError("--voice-references needs both --segmentation-model and --embedding-model")
+            extra["voice_references"] = args.voice_references
         cues, groups = media.load(args.input, args.whisper_model or media.WHISPER, args.device or "cpu",
-                                  *options[2:], cache)
-    print(f"{len(cues)} cues; at most {2 * len(engine.batches(groups))} requests to {engine.PROVIDER} "
-          f"({args.model})", file=sys.stderr)
-    translations, contexts = engine.translate(groups, args.model, cache)
-    done, flags = subtitles.assemble(cues, groups, translations)
+                                  *options[2:], cache, **extra)
+    if english:
+        print(f"{len(cues)} cues; kept in English, with no requests", file=sys.stderr)
+    else:
+        print(f"{len(cues)} cues; at most {2 * len(engine.batches(groups))} requests to {engine.PROVIDER} "
+              f"({args.model})", file=sys.stderr)
+    translations, contexts = engine.translate(groups, args.model, cache, target=args.target)
+    if english and from_srt:
+        done, flags = subtitles.as_written(cues), []
+    else:
+        done, flags = subtitles.assemble(cues, groups, translations)
     subtitles.save(args.output, subtitles.render(done))
     if args.evidence:
         subtitles.save(args.evidence, json.dumps(contexts, ensure_ascii=False, indent=1) + "\n")

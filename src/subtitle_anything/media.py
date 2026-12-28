@@ -241,7 +241,7 @@ def diarize(samples, segmentation, embedding, num_speakers=None):
 
 # ---------- loading ----------
 
-def transcribe(path, whisper, device, segmentation, embedding, num_speakers):
+def transcribe(path, whisper, device, segmentation, embedding, num_speakers, references=None):
     """(clips, voice turns) for the first audio track."""
     try:
         from faster_whisper import WhisperModel, decode_audio
@@ -259,6 +259,9 @@ def transcribe(path, whisper, device, segmentation, embedding, num_speakers):
             vad_parameters={"min_silence_duration_ms": 500}, condition_on_previous_text=False)
         words = [word for segment in segments for word in segment_tokens(segment)]
         turns = diarize(samples, segmentation, embedding, num_speakers) if segmentation else []
+        if references:
+            from .voices import label
+            turns = label(samples, turns, embedding, references)
     except Exception as error:  # PyAV, CTranslate2 and sherpa-onnx each raise their own types
         raise ValueError(f"could not process the audio ({type(error).__name__}: {error})") from error
     return make_clips(words, len(samples) / RATE), turns
@@ -293,12 +296,15 @@ def as_subtitles(cues):
     return subs, groups
 
 
-def load(path, whisper=WHISPER, device="cpu", segmentation=None, embedding=None, num_speakers=None, cache=None):
-    """Transcribe a local file, reusing the cached cues when the file and models are unchanged."""
+def load(path, whisper=WHISPER, device="cpu", segmentation=None, embedding=None, num_speakers=None, cache=None,
+         voice_references=None):
+    """Transcribe a local file, reusing the cached cues when the file, models and references are unchanged."""
     if bool(segmentation) != bool(embedding):
         raise ValueError("voice turns need both --segmentation-model and --embedding-model")
     if num_speakers and not segmentation:
         raise ValueError("--num-speakers needs the two voice models")
+    if voice_references and not segmentation:
+        raise ValueError("--voice-references needs the two voice models")
     voices = [segmentation, embedding] if segmentation else []
     for model in voices:
         if not model.is_file():
@@ -308,10 +314,16 @@ def load(path, whisper=WHISPER, device="cpu", segmentation=None, embedding=None,
         if missing := [name for name in MODEL_FILES if not (folder / name).is_file()]:
             raise ValueError(f"{whisper} lacks {', '.join(missing)}")
         speech = [identity(folder / name) for name in MODEL_FILES]
-    key = engine.digest(["speech", VERSION, checksum(path), speech, device, list(map(identity, voices)), num_speakers])
+    parts = ["speech", VERSION, checksum(path), speech, device, list(map(identity, voices)), num_speakers]
+    references = None
+    if voice_references:
+        from .voices import fingerprint, read_references  # voices imports this module
+        references = read_references(voice_references)
+        parts.append(fingerprint(references))
+    key = engine.digest(parts)
     if cache and (result := engine.cached(cache, key, as_subtitles)):
         return result
-    cues = build_cues(*transcribe(path, whisper, device, segmentation, embedding, num_speakers))
+    cues = build_cues(*transcribe(path, whisper, device, segmentation, embedding, num_speakers, references))
     if not cues:
         raise ValueError("no English speech found")
     if cache:

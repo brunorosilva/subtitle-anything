@@ -130,6 +130,13 @@ def assemble(cues, groups, translations):
     return done, flags
 
 
+def as_written(cues):
+    """The source cues with their own markup and line breaks, minus blank lines, which SRT cannot hold."""
+    return [srt.Subtitle(cue.index, cue.start, cue.end,
+                         "\n".join(line for line in cue.content.split("\n") if line.strip()), cue.proprietary)
+            for cue in cues]
+
+
 def review(cues):
     """Flag, never alter, timing and readability problems. Numbers are positions in the file."""
     flags, latest = [], None

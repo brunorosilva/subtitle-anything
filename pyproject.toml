@@ -1,21 +1,26 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "subtitle-anything"
-description = "English subtitles or speech to Brazilian Portuguese subtitles, with evidence-checked context"
+description = "English subtitles or speech to translated subtitles, with evidence-checked context"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Bruno Chicelli" }]
 dependencies = ["srt>=3.5,<4"]
 dynamic = ["version"]
 
 [project.optional-dependencies]
 media = ["faster-whisper==1.2.1", "av==16.1.0"]
 speakers = ["faster-whisper==1.2.1", "av==16.1.0", "sherpa-onnx>=1.10.28"]
+separate = ["torch==2.8.0", "torchaudio==2.8.0", "numpy"]
 
 [project.scripts]
 subtitle-anything = "subtitle_anything.cli:main"
+subtitle-anything-separate = "subtitle_anything.separate:main"
 
 [project.urls]
 Homepage = "https://brunorosilva.github.io/subtitle-anything/"
