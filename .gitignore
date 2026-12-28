@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.cache/
+
+# Secrets
+.env
+.env.*
+
+# Local media, models and generated subtitles
+/models/
+*.onnx
+*.srt
+*.mp3
+*.mp4
+*.m4a
+*.mkv
+*.mov
+*.wav
+*.webm
